@@ -1,0 +1,42 @@
+name: png-diff
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: { default: "150" }
+      jobs: { default: "16" }
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+    env:
+      SHARD: ${{ matrix.shard }}
+      MINUTES: ${{ inputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpng-dev zlib1g-dev
+          rustup toolchain install nightly --profile minimal
+          cargo +nightly install cargo-fuzz --locked
+      - name: build
+        run: cargo +nightly fuzz build -O diff
+      - name: fuzz
+        run: |
+          mkdir -p corpus artifacts
+          cp seeds/*.png corpus/
+          secs=$((MINUTES*60))
+          cargo +nightly fuzz run -O diff corpus -- -max_total_time=$secs -timeout=10 -rss_limit_mb=2048 -max_len=65536 -seed=$SHARD -artifact_prefix=artifacts/ -ignore_crashes=1 -fork=2 > fuzz.log 2>&1 || true
+          tail -40 fuzz.log
+          ls artifacts | head -50
+          for f in artifacts/crash-*; do [ -f "$f" ] || continue; echo "== $f"; ./fuzz/target/x86_64-unknown-linux-gnu/release/diff "$f" 2>&1 | grep -m1 -E 'DIMS|PIXELS|RUST_REJ|HARNESS|panicked at' ; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artifacts-${{ matrix.shard }}
+          path: |
+            artifacts
+            fuzz.log

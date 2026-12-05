@@ -1,0 +1,27 @@
+[package]
+name = "png-diff"
+version = "0.0.1"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+png = { git = "https://github.com/image-rs/image-png" }
+
+[build-dependencies]
+cc = "1"
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "diff"
+path = "fuzz_targets/diff.rs"
+test = false
+doc = false
+
+[profile.release]
+debug = 1
