@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-png = { git = "https://github.com/image-rs/image-png" }
+png = { git = "https://github.com/viftode4/image-png", branch = "trns-mask-low-bitdepth" }  # image-rs/image-png#745 applied
 
 [build-dependencies]
 cc = "1"

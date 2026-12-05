@@ -64,6 +64,8 @@ fuzz_target!(|data: &[u8]| {
             if (rw, rh) != (lw, lh) {
                 panic!("DIMS rust {rw}x{rh} libpng {lw}x{lh} meta={meta:#x} warn={lwarn:?}");
             }
+            // Known, reported: gray/RGB tRNS of the wrong length (image-rs/image-png#725).
+            if rv != lv && lwarn == "tRNS: invalid" { return; }
             if rv != lv {
                 let i = rv.iter().zip(lv.iter()).position(|(a, b)| a != b).unwrap();
                 let px = i / 4;
@@ -73,6 +75,11 @@ fuzz_target!(|data: &[u8]| {
         }
         (Err(e), Some(_)) => {
             if e.starts_with("HARNESS") { panic!("{e}"); }
+            // APNG chunks are not validated by libpng at all; skip those rejects.
+            let apng = ["Sub frame", "fdAT", "fcTL", "Sequence", "frame control", "acTL"];
+            // Known, reported: invalid cICP values fail read_info (image-rs/image-png#720).
+            if e == "info: invalid data" && data.windows(4).any(|w| w == b"cICP") { return; }
+            if apng.iter().any(|k| e.contains(k)) { return; }
             if nwarn == 0 { panic!("RUST_REJECTS libpng-clean meta={meta:#x}: {e}"); }
             if log { eprintln!("rust_rejects(libpng warned {lwarn:?}): {e}"); }
         }

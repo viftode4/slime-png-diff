@@ -7,7 +7,7 @@
 
 typedef struct {
   const uint8_t *data; size_t len, pos;
-  char err[256]; char warn[256]; int nwarn;
+  char err[256]; char warn[256]; int nwarn; volatile int in_end;
 } lp_ctx;
 
 static void rd(png_structp p, png_bytep out, png_size_t n) {
@@ -62,7 +62,11 @@ int lp_decode(const uint8_t *data, size_t len, uint64_t max_pixels,
   for (uint32_t y = 0; y < H; y++) rows[y] = buf + (size_t)y * rb;
   png_read_image(p, rows);
   *w = W; *h = H; *out = buf; buf = NULL; rc = 0;
+  /* Truncated or bad trailing data: image is still shown, but count it as a warning. */
+  c.in_end = 1;
+  png_read_end(p, NULL);
 done:
+  if (c.in_end && c.err[0]) { c.nwarn++; if (!c.warn[0]) strncpy(c.warn, c.err, sizeof c.warn - 1); }
   png_destroy_read_struct((png_structpp)&p, &info, NULL);
   free(buf); free(rows);
   strncpy(err, c.err, 255); err[255] = 0;
