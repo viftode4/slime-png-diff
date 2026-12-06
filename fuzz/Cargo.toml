@@ -25,3 +25,9 @@ doc = false
 
 [profile.release]
 debug = 1
+
+[[bin]]
+name = "diff16"
+path = "fuzz_targets/diff16.rs"
+test = false
+doc = false

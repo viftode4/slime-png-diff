@@ -26,7 +26,7 @@ static void on_warn(png_structp p, png_const_charp m) {
 }
 
 // returns 0 ok, 1 error, 2 skipped (too big). *out malloc'd on success.
-int lp_decode(const uint8_t *data, size_t len, uint64_t max_pixels,
+static int lp_impl(int k16, const uint8_t *data, size_t len, uint64_t max_pixels,
               uint8_t **out, uint32_t *w, uint32_t *h, uint32_t *meta,
               char *err, char *warn, int *nwarn) {
   lp_ctx c; memset(&c, 0, sizeof c); c.data = data; c.len = len;
@@ -49,15 +49,16 @@ int lp_decode(const uint8_t *data, size_t len, uint64_t max_pixels,
   int il = png_get_interlace_type(p, info);
   *meta = (uint32_t)ct | ((uint32_t)bd << 8) | ((uint32_t)il << 16);
   if ((uint64_t)W * H > max_pixels) { rc = 2; goto done; }
+  if (k16 && bd != 16) { rc = 2; goto done; }
   png_set_expand(p);
-  png_set_strip_16(p);
+  if (!k16) png_set_strip_16(p);
   png_set_gray_to_rgb(p);
   png_set_add_alpha(p, 0xff, PNG_FILLER_AFTER);
   png_set_interlace_handling(p);
   png_read_update_info(p, info);
   size_t rb = png_get_rowbytes(p, info);
-  if (rb != (size_t)W * 4) { strcpy(c.err, "HARNESS: rowbytes != 4*w"); goto done; }
-  buf = malloc((size_t)W * H * 4 + 1);
+  if (rb != (size_t)W * (k16 ? 8 : 4)) { strcpy(c.err, "HARNESS: rowbytes != 4*w"); goto done; }
+  buf = malloc((size_t)W * H * (k16 ? 8 : 4) + 1);
   rows = malloc(sizeof(png_bytep) * (H ? H : 1));
   for (uint32_t y = 0; y < H; y++) rows[y] = buf + (size_t)y * rb;
   png_read_image(p, rows);
@@ -74,4 +75,8 @@ done:
   *nwarn = c.nwarn;
   return rc;
 }
+int lp_decode(const uint8_t *d, size_t l, uint64_t m, uint8_t **o, uint32_t *w, uint32_t *h, uint32_t *me, char *e, char *wa, int *n) {
+  return lp_impl(0, d, l, m, o, w, h, me, e, wa, n); }
+int lp_decode16(const uint8_t *d, size_t l, uint64_t m, uint8_t **o, uint32_t *w, uint32_t *h, uint32_t *me, char *e, char *wa, int *n) {
+  return lp_impl(1, d, l, m, o, w, h, me, e, wa, n); }
 void lp_free(uint8_t *b) { free(b); }
