@@ -53,7 +53,7 @@ static int lp_impl(int k16, const uint8_t *data, size_t len, uint64_t max_pixels
   png_set_expand(p);
   if (!k16) png_set_strip_16(p);
   png_set_gray_to_rgb(p);
-  png_set_add_alpha(p, 0xff, PNG_FILLER_AFTER);
+  png_set_add_alpha(p, 0xffff, PNG_FILLER_AFTER);
   png_set_interlace_handling(p);
   png_read_update_info(p, info);
   size_t rb = png_get_rowbytes(p, info);
