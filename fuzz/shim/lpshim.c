@@ -42,7 +42,7 @@ static int lp_impl(int k16, const uint8_t *data, size_t len, uint64_t max_pixels
   png_set_option(p, PNG_IGNORE_ADLER32, PNG_OPTION_ON);
 #endif
   png_set_user_limits(p, 0x7fffffff, 0x7fffffff);
-  png_set_chunk_malloc_max(p, 0);
+  png_set_chunk_malloc_max(p, 1 << 26); // 64 MB: unlimited made every huge-chunk-length file a libpng OOM (404 artifacts, 6-7 Dec)
   png_read_info(p, info);
   uint32_t W = png_get_image_width(p, info), H = png_get_image_height(p, info);
   int ct = png_get_color_type(p, info), bd = png_get_bit_depth(p, info);
