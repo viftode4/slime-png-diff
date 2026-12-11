@@ -1,0 +1,11 @@
+name: replay
+on: workflow_dispatch
+jobs:
+  r:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libpng-dev zlib1g-dev
+      - run: |
+          cd repro && cargo build --release
+          for f in crashes/*; do echo "== $f"; PNGDIFF_LOG=1 RUST_BACKTRACE=1 ./target/release/repro $f 2>&1 | tail -20; done

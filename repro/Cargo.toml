@@ -1,0 +1,9 @@
+[package]
+name="repro"
+version="0.0.1"
+edition="2021"
+[dependencies]
+png = { git = "https://github.com/viftode4/image-png", branch = "trns-mask-low-bitdepth" }
+[build-dependencies]
+cc="1"
+[workspace]
