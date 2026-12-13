@@ -22,7 +22,7 @@ static void on_err(png_structp p, png_const_charp m) {
 }
 static void on_warn(png_structp p, png_const_charp m) {
   lp_ctx *c = (lp_ctx *)png_get_error_ptr(p);
-  if (c->nwarn++ == 0) strncpy(c->warn, m, sizeof c->warn - 1);
+  if (c->nwarn++ == 0 || !strncmp(m, "tRNS", 4)) strncpy(c->warn, m, sizeof c->warn - 1);
 }
 
 // returns 0 ok, 1 error, 2 skipped (too big). *out malloc'd on success.
